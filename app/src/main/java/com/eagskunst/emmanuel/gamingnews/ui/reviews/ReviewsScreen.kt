@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.eagskunst.emmanuel.gamingnews.ui.components.ScrollToTopEffect
 import com.eagskunst.emmanuel.gamingnews.R
 import com.eagskunst.emmanuel.gamingnews.core.domain.model.ArticleOpenMode
 import com.eagskunst.emmanuel.gamingnews.core.domain.model.FilteredFeed
@@ -76,9 +77,7 @@ fun ReviewsScreen(
         }
     }
 
-    LaunchedEffect(scrollToTopSignal) {
-        if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
-    }
+    ScrollToTopEffect(scrollToTopSignal, listState)
 
     Scaffold(
         contentWindowInsets = WindowInsets.statusBars,

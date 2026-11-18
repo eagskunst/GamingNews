@@ -3,6 +3,7 @@ package com.eagskunst.emmanuel.gamingnews.ui.releases
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,6 +49,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,6 +73,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -78,8 +81,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.eagskunst.emmanuel.gamingnews.ui.components.ScrollToTopEffect
 import com.eagskunst.emmanuel.gamingnews.R
 import com.eagskunst.emmanuel.gamingnews.core.domain.model.FollowedGame
 import com.eagskunst.emmanuel.gamingnews.core.domain.model.GameRelease
@@ -175,11 +180,13 @@ fun ReleasesScreen(
             }
         }
     }
-    LaunchedEffect(scrollToTopSignal) {
-        if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
-    }
-    LaunchedEffect(uiState.selectedPlatformIds) {
-        listState.scrollToItem(0)
+    ScrollToTopEffect(scrollToTopSignal, listState)
+    LaunchedEffect(listState) {
+        // drop(1): re-entering composition (back from game detail) must keep the scroll;
+        // only an actual filter change resets it.
+        snapshotFlow { uiState.selectedPlatformIds }
+            .drop(1)
+            .collect { listState.scrollToItem(0) }
     }
 
     Scaffold(
@@ -241,42 +248,55 @@ fun ReleasesScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            PlatformFilterRow(
-                uiState = uiState,
-                onSelectAll = viewModel::onSelectAllPlatforms,
-                onToggle = viewModel::onPlatformToggle
+            val headerElevation by animateDpAsState(
+                targetValue = if (listState.canScrollBackward) 4.dp else 0.dp,
+                label = "releasesHeaderElevation"
             )
+            // zIndex keeps the shadow drawn over the list below it.
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                shadowElevation = headerElevation,
+                modifier = Modifier.zIndex(1f)
+            ) {
+                Column {
+                    PlatformFilterRow(
+                        uiState = uiState,
+                        onSelectAll = viewModel::onSelectAllPlatforms,
+                        onToggle = viewModel::onPlatformToggle
+                    )
 
-            uiState.catalogNotice?.let { notice ->
-                CatalogNoticeRow(
-                    notice = notice,
-                    onDismiss = viewModel::dismissCatalogNotice
-                )
-            }
+                    uiState.catalogNotice?.let { notice ->
+                        CatalogNoticeRow(
+                            notice = notice,
+                            onDismiss = viewModel::dismissCatalogNotice
+                        )
+                    }
 
-            if (uiState.unknownPlatformIds.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.releases_unknown_notice),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-            }
+                    if (uiState.unknownPlatformIds.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.releases_unknown_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
 
-            uiState.error?.let { error ->
-                ErrorRow(
-                    error = error,
-                    onRetry = viewModel::retry
-                )
-            }
+                    uiState.error?.let { error ->
+                        ErrorRow(
+                            error = error,
+                            onRetry = viewModel::retry
+                        )
+                    }
 
-            if (uiState.releases.isNotEmpty()) {
-                Text(
-                    text = matchingReleasesLabel(uiState),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
+                    if (uiState.releases.isNotEmpty()) {
+                        Text(
+                            text = matchingReleasesLabel(uiState),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                }
             }
 
             Box(modifier = Modifier.fillMaxSize()) {
@@ -327,7 +347,7 @@ private fun PlatformFilterRow(
     onToggle: (Int) -> Unit
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.testTag("platform_filter_row")
     ) {
@@ -473,7 +493,8 @@ private fun ReleaseList(
             .fillMaxSize()
             .testTag("releases_list"),
         state = listState,
-        contentPadding = PaddingValues(16.dp),
+        // Top is lighter: the month header already adds 8dp above itself.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         groupedReleases.forEach { (month, releases) ->
