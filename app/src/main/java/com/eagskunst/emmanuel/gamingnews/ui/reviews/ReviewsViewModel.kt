@@ -22,11 +22,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val SEARCH_QUERY_KEY = "reviews_search_query"
+private const val WATCHING_ONLY_KEY = "reviews_watching_only"
 
 data class ReviewsUiState(
     val articles: List<NewsArticle> = emptyList(),
     val savedLinks: Set<String> = emptySet(),
     val searchQuery: String = "",
+    val watchingOnly: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val staleSourceMessage: String? = null,
@@ -47,12 +49,16 @@ class ReviewsViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        ReviewsUiState(searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: "")
+        ReviewsUiState(
+            searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: "",
+            watchingOnly = savedStateHandle[WATCHING_ONLY_KEY] ?: false
+        )
     )
     val uiState: StateFlow<ReviewsUiState> = _uiState.asStateFlow()
 
     private val searchQueryFlow = MutableStateFlow(_uiState.value.searchQuery)
     private val revealMutedFlow = MutableStateFlow(false)
+    private val watchingOnlyFlow = MutableStateFlow(_uiState.value.watchingOnly)
 
     private var refreshJob: Job? = null
 
@@ -78,7 +84,8 @@ class ReviewsViewModel @Inject constructor(
                 getReviewsUseCase(
                     forceRefresh = forceRefresh,
                     searchQuery = searchQueryFlow,
-                    revealMuted = revealMutedFlow
+                    revealMuted = revealMutedFlow,
+                    watchingOnly = watchingOnlyFlow
                 ).collect { result ->
                     when (result) {
                         is Result.Loading -> _uiState.update { it.copy(isLoading = true) }
@@ -134,6 +141,18 @@ class ReviewsViewModel @Inject constructor(
         savedStateHandle[SEARCH_QUERY_KEY] = query
         searchQueryFlow.value = query
         _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun onTabSelected(watchingOnly: Boolean) {
+        if (watchingOnly == watchingOnlyFlow.value) return
+        savedStateHandle[WATCHING_ONLY_KEY] = watchingOnly
+        // Drop the other tab's articles so they never show, or clamp the scroll, under this one.
+        _uiState.update {
+            it.copy(watchingOnly = watchingOnly, articles = emptyList(), isLoading = true)
+        }
+        watchingOnlyFlow.value = watchingOnly
+        // The stream only ends when it failed; restart it or the tab would load forever.
+        if (refreshJob?.isActive != true) refresh(forceRefresh = false)
     }
 
     fun toggleMutedReveal() {

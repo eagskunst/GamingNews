@@ -21,7 +21,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -63,7 +65,10 @@ fun ReviewsScreen(
     scrollToTopSignal: Int = 0
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    // One state per tab, so each keeps its own scroll position.
+    val allListState = rememberLazyListState()
+    val watchingListState = rememberLazyListState()
+    val listState = if (uiState.watchingOnly) watchingListState else allListState
     val mutedNoticeBehavior = rememberMutedNoticeScrollBehavior(resetKey = uiState.mutedCount)
 
     // Reset the temporary muted reveal when this destination leaves composition (tab switch),
@@ -82,12 +87,29 @@ fun ReviewsScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.statusBars,
         topBar = {
-            MainTopAppBar(
-                title = stringResource(R.string.reviews),
-                searchQuery = uiState.searchQuery,
-                onSearchQueryChange = viewModel::onSearchQueryChange,
-                onSettingsClick = onSettingsClick
-            )
+            Column {
+                MainTopAppBar(
+                    title = stringResource(R.string.reviews),
+                    searchQuery = uiState.searchQuery,
+                    onSearchQueryChange = viewModel::onSearchQueryChange,
+                    onSettingsClick = onSettingsClick
+                )
+                PrimaryTabRow(
+                    selectedTabIndex = if (uiState.watchingOnly) 1 else 0,
+                    containerColor = MaterialTheme.colorScheme.background
+                ) {
+                    Tab(
+                        selected = !uiState.watchingOnly,
+                        onClick = { viewModel.onTabSelected(watchingOnly = false) },
+                        text = { Text(stringResource(R.string.reviews_tab_all)) }
+                    )
+                    Tab(
+                        selected = uiState.watchingOnly,
+                        onClick = { viewModel.onTabSelected(watchingOnly = true) },
+                        text = { Text(stringResource(R.string.reviews_tab_watching)) }
+                    )
+                }
+            }
         }
     ) { padding ->
         Column(
@@ -131,6 +153,7 @@ fun ReviewsScreen(
                         }
                         uiState.articles.isEmpty() -> {
                             EmptyContent(
+                                watchingOnly = uiState.watchingOnly,
                                 searchActive = uiState.feedEmptyState == FilteredFeed.EmptyState.NO_SEARCH_RESULTS,
                                 errorMessage = uiState.errorMessage,
                                 onRetry = { viewModel.refresh(forceRefresh = true) },
@@ -225,6 +248,7 @@ private fun LoadingContent(modifier: Modifier = Modifier) {
 
 @Composable
 private fun EmptyContent(
+    watchingOnly: Boolean,
     searchActive: Boolean,
     errorMessage: String?,
     onRetry: () -> Unit,
@@ -239,6 +263,7 @@ private fun EmptyContent(
             text = when {
                 errorMessage != null -> errorMessage
                 searchActive -> stringResource(R.string.no_review_search_results)
+                watchingOnly -> stringResource(R.string.no_watching_reviews)
                 else -> stringResource(R.string.no_reviews)
             },
             style = MaterialTheme.typography.bodyLarge,

@@ -12,6 +12,7 @@ import com.eagskunst.emmanuel.gamingnews.core.domain.model.NewsCategory
 import com.eagskunst.emmanuel.gamingnews.core.domain.model.ReviewFeedSnapshot
 import com.eagskunst.emmanuel.gamingnews.testutil.Fixtures
 import com.eagskunst.emmanuel.gamingnews.testutil.TestDispatcherProvider
+import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeFollowedGamesRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeMuteRulesRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeNewsRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeReviewsRepository
@@ -44,6 +45,7 @@ class MuteFilterUseCasesTest {
         repository = reviewsRepository,
         muteRulesRepository = muteRulesRepository,
         userPreferencesRepository = userPreferencesRepository,
+        followedGamesRepository = FakeFollowedGamesRepository(),
         dispatchers = TestDispatcherProvider(UnconfinedTestDispatcher(testScheduler))
     )
 

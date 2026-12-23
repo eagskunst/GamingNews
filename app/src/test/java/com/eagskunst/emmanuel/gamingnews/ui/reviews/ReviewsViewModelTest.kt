@@ -11,6 +11,7 @@ import com.eagskunst.emmanuel.gamingnews.core.domain.usecase.ToggleSavedArticleU
 import com.eagskunst.emmanuel.gamingnews.testutil.Fixtures
 import com.eagskunst.emmanuel.gamingnews.testutil.MainDispatcherRule
 import com.eagskunst.emmanuel.gamingnews.testutil.TestDispatcherProvider
+import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeFollowedGamesRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeMuteRulesRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeNewsRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeReviewsRepository
@@ -34,6 +35,7 @@ class ReviewsViewModelTest {
     private lateinit var fakeNewsRepository: FakeNewsRepository
     private lateinit var fakeMuteRulesRepository: FakeMuteRulesRepository
     private lateinit var fakeUserPreferencesRepository: FakeUserPreferencesRepository
+    private lateinit var fakeFollowedGamesRepository: FakeFollowedGamesRepository
 
     @Before
     fun setUp() {
@@ -41,6 +43,7 @@ class ReviewsViewModelTest {
         fakeNewsRepository = FakeNewsRepository()
         fakeMuteRulesRepository = FakeMuteRulesRepository()
         fakeUserPreferencesRepository = FakeUserPreferencesRepository()
+        fakeFollowedGamesRepository = FakeFollowedGamesRepository()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,6 +53,7 @@ class ReviewsViewModelTest {
                 fakeReviewsRepository,
                 fakeMuteRulesRepository,
                 fakeUserPreferencesRepository,
+                fakeFollowedGamesRepository,
                 TestDispatcherProvider()
             ),
             getSavedArticlesUseCase = GetSavedArticlesUseCase(fakeNewsRepository),
@@ -251,6 +255,31 @@ class ReviewsViewModelTest {
             assertFalse(state.isMutedRevealed)
             assertEquals(emptyList<com.eagskunst.emmanuel.gamingnews.core.domain.model.NewsArticle>(), state.articles)
         }
+    }
+
+    // endregion
+
+    // region Watching tab
+
+    @Test
+    fun `given Watching tab when follows change then only reviews of followed games are listed`() = runTest {
+        val starFox = Fixtures.newsArticle(link = "https://example.com/1", title = "Star Fox review")
+        val saros = Fixtures.newsArticle(link = "https://example.com/2", title = "Saros review")
+        fakeReviewsRepository.reviewsResultFlow.value =
+            Result.Success(ReviewFeedSnapshot(listOf(starFox, saros)))
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = createViewModel(savedStateHandle)
+
+        viewModel.onTabSelected(watchingOnly = true)
+        assertEquals(emptyList<Any>(), viewModel.uiState.value.articles)
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        fakeFollowedGamesRepository.follow(Fixtures.followedGame(name = "Saros"))
+        assertEquals(listOf(saros), viewModel.uiState.value.articles)
+        assertTrue(createViewModel(savedStateHandle).uiState.value.watchingOnly)
+
+        viewModel.onTabSelected(watchingOnly = false)
+        assertEquals(listOf(starFox, saros), viewModel.uiState.value.articles)
     }
 
     // endregion

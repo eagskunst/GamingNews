@@ -79,9 +79,15 @@ object UseCaseModule {
         repository: ReviewsRepository,
         muteRulesRepository: MuteRulesRepository,
         userPreferencesRepository: UserPreferencesRepository,
+        followedGamesRepository: FollowedGamesRepository,
         dispatchers: DispatcherProvider
-    ): GetReviewsUseCase =
-        GetReviewsUseCase(repository, muteRulesRepository, userPreferencesRepository, dispatchers)
+    ): GetReviewsUseCase = GetReviewsUseCase(
+        repository,
+        muteRulesRepository,
+        userPreferencesRepository,
+        followedGamesRepository,
+        dispatchers
+    )
 
     @Provides
     fun provideGetTopicsUseCase(repository: TopicsRepository): GetTopicsUseCase =

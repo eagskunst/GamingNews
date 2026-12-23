@@ -15,6 +15,7 @@ import com.eagskunst.emmanuel.gamingnews.core.domain.usecase.GetUserPreferencesU
 import com.eagskunst.emmanuel.gamingnews.core.domain.usecase.ToggleSavedArticleUseCase
 import com.eagskunst.emmanuel.gamingnews.testutil.Fixtures
 import com.eagskunst.emmanuel.gamingnews.testutil.TestDispatcherProvider
+import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeFollowedGamesRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeMuteRulesRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeNewsRepository
 import com.eagskunst.emmanuel.gamingnews.testutil.fakes.FakeReviewsRepository
@@ -46,6 +47,7 @@ class ReviewsScreenTest {
             fakeReviewsRepository,
             fakeMuteRulesRepository,
             fakeUserPreferencesRepository,
+            FakeFollowedGamesRepository(),
             TestDispatcherProvider()
         ),
         getSavedArticlesUseCase = GetSavedArticlesUseCase(fakeNewsRepository),
@@ -114,5 +116,31 @@ class ReviewsScreenTest {
         composeTestRule.onNodeWithContentDescription("Save").performClick()
 
         assertTrue(fakeNewsRepository.savedArticlesFlow.value.contains(article))
+    }
+
+    @Test
+    fun `given no followed games when Watching tab is clicked then its empty message is displayed`() {
+        val article = Fixtures.newsArticle(title = "Star Fox review")
+        fakeReviewsRepository.reviewsResultFlow.value = Result.Success(ReviewFeedSnapshot(listOf(article)))
+        val viewModel = createViewModel()
+
+        composeTestRule.setContent {
+            ReviewsScreen(
+                viewModel = viewModel,
+                onSettingsClick = {},
+                onManageMutedWords = {},
+                onOpenArticle = {},
+                onOpenArticleWithMode = { _, _ -> },
+                onShareArticle = {}
+            )
+        }
+        composeTestRule.onNodeWithText("Watching").performClick()
+
+        composeTestRule.onNodeWithText("No reviews yet for the games you follow", substring = true)
+            .assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("All").performClick()
+
+        composeTestRule.onNodeWithText("Star Fox review").assertIsDisplayed()
     }
 }

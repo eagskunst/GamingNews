@@ -8,6 +8,9 @@
     <string name="reviews">Análisis</string>
     <string name="no_reviews">No hay análisis disponibles en este momento</string>
     <string name="no_review_search_results">Ningún análisis coincide con tu búsqueda</string>
+    <string name="no_watching_reviews">Aún no hay análisis de los juegos que sigues. Sigue juegos desde la pestaña Juegos para ver aquí sus análisis.</string>
+    <string name="reviews_tab_all">Todos</string>
+    <string name="reviews_tab_watching">Seguidos</string>
     <string name="stale_source_message">Parte del contenido puede estar desactualizado. Desliza para actualizar.</string>
     <string name="retry">Reintentar</string>
     <string name="nextReleases">Lanzamientos</string>

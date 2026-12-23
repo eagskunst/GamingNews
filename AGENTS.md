@@ -76,6 +76,11 @@ These are exposed as `BuildConfig.TWITCH_CLIENT_ID` and `BuildConfig.TWITCH_CLIE
     (`FollowedGamesRepository.observeAll()`, ordered by `sortedForFollowedList`) with
     unfollow/remove + Undo and no search, filters or refresh.
 
+11. Watching tab in Reviews (issue #9): `ui/reviews` has All / Watching tabs. Watching keeps only
+    reviews whose headline names a followed game exactly after normalization
+    (`ReviewGameMatcher`), computed on the fly in `GetReviewsUseCase`. Its headline patterns
+    follow the feeds in `review_feeds.json`; extend them when adding a feed.
+
 ## Agent Skills
 
 All skills live in `.agents/skills/` (the cross-harness standard location). `.claude/skills`

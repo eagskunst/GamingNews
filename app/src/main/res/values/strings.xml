@@ -8,6 +8,9 @@
     <string name="reviews">Reviews</string>
     <string name="no_reviews">No reviews available right now</string>
     <string name="no_review_search_results">No reviews match your search</string>
+    <string name="no_watching_reviews">No reviews yet for the games you follow. Follow games from the Games tab to see their reviews here.</string>
+    <string name="reviews_tab_all">All</string>
+    <string name="reviews_tab_watching">Watching</string>
     <string name="stale_source_message">Some content may be outdated. Pull to refresh.</string>
     <string name="retry">Retry</string>
     <string name="nextReleases">Releases</string>

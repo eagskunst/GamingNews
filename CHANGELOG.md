@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Watching tab in Reviews: see only the reviews of games you follow.
+
 ### Changed
 - Roomier spacing around the platform filters and the matching releases count in the Games tab.
 - A light shadow under the filters shows once you scroll the releases list.
